@@ -1,0 +1,90 @@
+<?php
+session_start();
+require 'config.php';
+
+// --- Foydalanuvchi admin ekanini tekshirish ---
+if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    header("Location: index.php");
+    exit;
+}
+
+$conn = db_connect();
+
+// --- Yangi xodim qo‘shish ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $fio = trim($_POST['fio']);
+    $lavozim = trim($_POST['lavozim']);
+    $email = trim($_POST['email']);
+
+    if ($fio && $lavozim && $email) {
+        $stmt = $conn->prepare("INSERT INTO employees (fio, lavozim, email) VALUES (?, ?, ?)");
+        $stmt->bind_param("sss", $fio, $lavozim, $email);
+        $stmt->execute();
+        echo "<script>alert('✅ Xodim qo‘shildi!'); window.location='employees.php';</script>";
+        exit;
+    }
+}
+
+// --- Bazadagi barcha xodimlarni olish ---
+$result = $conn->query("SELECT * FROM employees ORDER BY id DESC");
+?>
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Xodimlar Bazasi</title>
+<style>
+    body {font-family:Arial;background:#f9fafb;padding:30px;}
+    h1 {color:#dc2626;}
+    table {width:100%;border-collapse:collapse;margin-top:20px;}
+    th, td {border:1px solid #ddd;padding:8px;text-align:left;}
+    th {background:#dc2626;color:white;}
+    tr:nth-child(even){background:#f2f2f2;}
+    input,button {padding:8px;}
+    form {margin-bottom:20px;background:white;padding:15px;border-radius:8px;box-shadow:0 0 5px rgba(0,0,0,0.1);}
+    a {text-decoration:none;color:#dc2626;}
+    .btn-del {color:red;}
+</style>
+</head>
+<body>
+
+<h1>📋 Xodimlar Bazasi</h1>
+<p><a href="dashboard.php">⬅️ Bosh sahifaga qaytish</a></p>
+
+<!-- Xodim qo‘shish formasi -->
+<form method="POST">
+    <h3>🧍‍♂️ Yangi xodim qo‘shish</h3>
+    <label>F.I.Sh:</label><br>
+    <input type="text" name="fio" required><br><br>
+    <label>Lavozimi:</label><br>
+    <input type="text" name="lavozim" required><br><br>
+    <label>Email:</label><br>
+    <input type="email" name="email" required><br><br>
+    <button type="submit">➕ Qo‘shish</button>
+</form>
+
+<!-- Jadval -->
+<table>
+    <tr>
+        <th>ID</th>
+        <th>F.I.Sh</th>
+        <th>Lavozim</th>
+        <th>Email</th>
+        <th>Amallar</th>
+    </tr>
+    <?php while($row = $result->fetch_assoc()): ?>
+    <tr>
+        <td><?= $row['id'] ?></td>
+        <td><?= htmlspecialchars($row['fio']) ?></td>
+        <td><?= htmlspecialchars($row['lavozim']) ?></td>
+        <td><?= htmlspecialchars($row['email']) ?></td>
+        <td>
+            <a href="activity.php?id=<?= $row['id'] ?>">🧾 Faoliyat</a> |
+            <a href="delete_employee.php?id=<?= $row['id'] ?>" class="btn-del" onclick="return confirm('Aniq o‘chirasizmi?')">❌ O‘chirish</a>
+        </td>
+    </tr>
+    <?php endwhile; ?>
+</table>
+
+</body>
+</html>
